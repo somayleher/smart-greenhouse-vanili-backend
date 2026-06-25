@@ -1,0 +1,17 @@
+# Environment / secret
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Log
+*.log
+logs/
+
+# OS
+.DS_Store
+
+# Editor
+.vscode/
