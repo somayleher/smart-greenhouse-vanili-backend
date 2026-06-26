@@ -918,19 +918,49 @@ app.get("/api/ai/latest", (req, res) => {
   });
 });
 
-app.get("/api/history", (req, res) => {
-  res.json({
-    status: "success",
+app.get("/api/history", async (req, res) => {
+  try {
+    const limit = Math.min(
+      Math.max(Number(req.query.limit || 50), 1),
+      200
+    );
 
-    sensor_history_count: sensorHistory.length,
+    const [sensors, commands, aiResults] = await Promise.all([
+      SensorReading.find()
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .lean(),
 
-    pump_command_history_count:
-      pumpCommandHistory.length,
+      ActuatorCommand.find()
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .lean(),
 
-    sensor_history: sensorHistory,
+      AiResult.find()
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .lean(),
+    ]);
 
-    pump_command_history: pumpCommandHistory,
-  });
+    res.json({
+      status: "success",
+
+      sensor_count: sensors.length,
+      command_count: commands.length,
+      ai_result_count: aiResults.length,
+
+      sensors,
+      commands,
+      ai_results: aiResults,
+    });
+  } catch (error) {
+    console.error("Gagal mengambil history MongoDB:", error.message);
+
+    res.status(500).json({
+      status: "error",
+      message: "Gagal mengambil riwayat dari MongoDB",
+    });
+  }
 });
 
 app.post("/api/sensor", (req, res) => {
